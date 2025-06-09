@@ -383,10 +383,8 @@
     <div class="sidebar">
         <div class="user-profile">
             <div class="avatar">👤</div>
-            <h3 id="sidebar-username"> {{ auth()->user()->username}}</h3>
-          
+            <h3 id="sidebar-username"> {{ auth()->user()->username}}</h3>       
         </div>
-
         <ul class="nav-menu">
             <li class="active" data-section="dashboard">
                 <span class="menu-icon">📊</span>
@@ -645,7 +643,7 @@
                                             </option>
                                         @endfor
                                     </select>
-                                                            </div>
+                                </div>
                                 <div class="form-group">
                                     <label for="annee_mensuel">Année</label>
                                     <input type="number" class="form-control" id="annee_mensuel" name="annee" value="{{ date('Y') }}" required min="2000" max="{{ date('Y') + 5 }}">
