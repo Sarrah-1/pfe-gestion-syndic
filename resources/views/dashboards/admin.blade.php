@@ -129,6 +129,7 @@
             display: block;
         }
 
+
         /* Styles pour les sous-menus */
         .data-section {
             background: white;
@@ -544,8 +545,6 @@
                 window.scrollTo(0, document.getElementById('user-form-section').offsetTop);
             });
 
-
-
             cancelUserBtn.addEventListener('click', function() {
                 userFormSection.style.display = 'none';
             });
@@ -562,6 +561,7 @@
                     behavior: 'smooth'
                 });
             });
+            
 
         // Gestion des clics sur les boutons Modifier/Supprimer
         document.querySelectorAll('#users-table .edit-btn').forEach(btn => {
@@ -613,15 +613,6 @@ addUserBtn.addEventListener('click', function() {
         }
     });
 });
-
-
-            // Soumission du formulaire utilisateur
-            // document.getElementById('user-form').addEventListener('submit', function(e) {
-            //     e.preventDefault();
-            //     alert('Utilisateur enregistré avec succès !');
-            //     userFormSection.style.display = 'none';
-            // });
-
             // Déconnexion
             document.querySelector('.logout-btn').addEventListener('click', function(e) {
                 e.preventDefault();

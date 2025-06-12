@@ -255,7 +255,7 @@
                     <input type="hidden" name="versement_id" id="versement_id" value="{{ old('versement_id', $recu->versement_id) }}">
 
                     <div class="form-group" style="margin-top: 30px;">
-                        <button type="submit" class="btn btn-primary btn-block">
+                        <button type="submit" class="btn btn-primary btn-block" >
                             Enregistrer les modifications
                         </button> <br>
                         <button type="button" class="btn btn-secondary btn-block" onclick="window.history.back();">
@@ -336,6 +336,12 @@
             loadAppartements(initialImmeubleId, initialAppartementId);
         }
     });
+
+    document.querySelector('form').addEventListener('submit', function(event) {
+    if (!confirm("Êtes-vous sûr de vouloir enregistrer les modifications ?")) {
+        event.preventDefault(); // إلغاء الإرسال إذا اختار المستخدم "إلغاء"
+    }
+});
     </script>
 </body>
 </html>

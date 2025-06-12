@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\recu;
+use App\Models\User;
 use App\Models\Versement;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -14,15 +15,28 @@ class EtatController extends Controller
 
    public function getEtatsJournaliers(Request $request)
 {
+
+    // dd($request->all());
     $request->validate([
         'date' => 'required|date',
     ]);
 
     $date = $request->input('date', Carbon::today()->toDateString());
 
+    $user=User::find($request->user_id);
+    // dd($user);
+if ($user->role_id ==2) {
     $cotisations = recu::with('versement.coproprietaire', 'appartement')
-        ->whereDate('created_at', $date)
+        ->whereDate('date_recu', $date)
+        ->where('valider', true) // Assurez-vous que seuls les reçus validés sont pris en compte
         ->get();
+}else{
+    $cotisations = recu::with('versement.coproprietaire', 'appartement')
+        ->whereDate('date_recu', $date)
+        ->where('valider', true) // Assurez-vous que seuls les reçus validés sont pris en compte
+        ->where('charge_collect', $request->user_id)
+        ->get();
+    }
 
     $grouped = $cotisations->groupBy('mode_paiement')->map(function ($items) {
     return [
@@ -40,25 +54,25 @@ class EtatController extends Controller
     ];
 });
 
-
-    return response()->json([
+// dd($grouped);
+    return view('etats.journalier-result',[
         'date' => $date,
         'grouped_by_mode_paiement' => $grouped,
     ]);
 }
-
-
 public function getEtatsMensuels(Request $request)
 {
-    // Valide les inputs mois et année
     $request->validate([
         'mois' => 'required|integer|min:1|max:12',
         'annee' => 'required|integer|min:2000|max:' . (date('Y') + 5),
     ]);
 
-    // Récupère mois et année envoyés en POST
     $mois = $request->input('mois', Carbon::now()->month);
     $annee = $request->input('annee', Carbon::now()->year);
+
+        $user=User::find($request->user_id);
+    // dd($user);
+if ($user->role_id !=2) {
 
     $recap = DB::table('recus')
         ->select(
@@ -72,19 +86,47 @@ public function getEtatsMensuels(Request $request)
         ->join('versements', 'recus.versement_id', '=', 'versements.id')
         ->join('appartements', 'recus.appartement_id', '=', 'appartements.id')
         ->join('immeubles', 'appartements.immeuble_id', '=', 'immeubles.id')
-        ->whereMonth('recus.date_recu', $mois)
-        ->whereYear('recus.date_recu', $annee)
+        ->whereMonth('recus.created_at', $mois) // Changé de date_recu à created_at
+        ->whereYear('recus.created_at', $annee) // Changé de date_recu à created_at
+        ->where('recus.valider', true)
+        ->where('charge_collect', $request->user_id)
+        ->groupBy('appartements.immeuble_id', 'immeubles.name')
+        ->get();} else {
+            $recap = DB::table('recus')
+        ->select(
+            'appartements.immeuble_id',
+            'immeubles.name as immeuble_nom',
+            DB::raw('SUM(versements.montant) as total'),
+            DB::raw("SUM(CASE WHEN recus.mode_paiement = 'espece' THEN versements.montant ELSE 0 END) as espece"),
+            DB::raw("SUM(CASE WHEN recus.mode_paiement = 'cheque' THEN versements.montant ELSE 0 END) as cheque"),
+            DB::raw("SUM(CASE WHEN recus.mode_paiement = 'virement' THEN versements.montant ELSE 0 END) as virement")
+        )
+        ->join('versements', 'recus.versement_id', '=', 'versements.id')
+        ->join('appartements', 'recus.appartement_id', '=', 'appartements.id')
+        ->join('immeubles', 'appartements.immeuble_id', '=', 'immeubles.id')
+        ->whereMonth('recus.created_at', $mois) // Changé de date_recu à created_at
+        ->whereYear('recus.created_at', $annee) // Changé de date_recu à created_at
         ->where('recus.valider', true)
         ->groupBy('appartements.immeuble_id', 'immeubles.name')
         ->get();
+        }
 
-    return response()->json([
+
+        // dd(recu::whereMonth('recus.created_at', $mois)->whereYear('recus.created_at', $annee)->get());
+    return view('etats.mensuel-result', [ 
         'mois' => $mois,
         'annee' => $annee,
         'synthese_par_immeuble' => $recap,
     ]);
 }
-
+public function showFormEtatsMensuels()
+{
+    return view('etats.mensuel-form', [
+        'mois' => Carbon::now()->month,
+        'annee' => Carbon::now()->year,
+        'synthese_par_immeuble' => collect(), // Une collection vide pour éviter les erreurs
+    ]);
+}
 public function getDashboard()
 {
     $today = Carbon::today();
@@ -154,4 +196,37 @@ public function postEtatsJournaliers(Request $request)
         'grouped_by_mode_paiement' => $grouped,
     ]);
 }
+
+
+
+    public function financialData(Request $request){
+         $year = explode('-', $request->month);
+        // dd( $year);
+    //   dd($this->separateMonthYear($request->month));
+
+
+
+       $versements = Versement::with(['recu.chargeCollect'])
+        ->whereMonth('date_versement', $year[1])
+        ->whereYear('date_versement', $year[0])
+        ->where('coproprietaire_id', auth()->id())
+        ->get()
+        ->map(function ($versement) {
+            return [
+                'montant' => $versement->montant,
+                'date_versement' => $versement->date_versement,
+                'charge_collect' => $versement->recu->chargeCollect->username ?? 'N/A'
+            ];
+        });
+
+        // dd($versements);
+
+        return response()->json([
+        'success' => true,
+        'data' => $versements,
+        'month' => (int)$year[0],
+        'year' => $year[1]
+    ]);
+        // dd($versements);
+    }
 }

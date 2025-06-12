@@ -66,15 +66,21 @@
                 <p class="text-muted mb-0">{{ \Carbon\Carbon::parse($date)->isoFormat('dddd D MMMM YYYY') }}</p>
             </div>
             <div>
-                <button onclick="window.print()" class="btn btn-export me-2">
+                <button onclick="printSectionAsPDF('context')" class="btn btn-export me-2">
                     <i class="bi bi-printer-fill me-1"></i> Imprimer
                 </button>
-                <a href="{{ route('etats.journalier.form') }}" class="btn btn-outline-secondary">
+                @if (auth()->user()->role_id == 1)
+               <a href="{{ route('dashboard.collecteur') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Retour
+                </a>  
+                @else
+                 <a href="{{ route('dashboard.syndic') }}" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left me-1"></i> Retour
                 </a>
+                @endif
             </div>
         </div>
-
+<div id="context">
         @if(empty($grouped_by_mode_paiement) || count($grouped_by_mode_paiement) === 0)
             <div class="alert no-data alert-dismissible fade show">
                 <i class="bi bi-info-circle-fill me-2"></i>
@@ -147,8 +153,19 @@
                 </div>
             </div>
         @endif
+        </div>
     </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function printSectionAsPDF(sectionId) {
+  const printContents = document.getElementById(sectionId).innerHTML;
+  const originalContents = document.body.innerHTML;
+  
+  document.body.innerHTML = printContents;
+  window.print();
+  document.body.innerHTML = originalContents;
+}
+    </script>
+
 </body>
 </html>

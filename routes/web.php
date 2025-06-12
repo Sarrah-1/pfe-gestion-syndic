@@ -23,9 +23,12 @@ Route::get('/welcome', function () {
 })->name('welcome')->middleware('auth');
 
 
-Route::middleware('auth')->group(function () {
+    Route::middleware('auth')->group(function () {
     Route::get('/dashboard/admin', [DashboardController::class, 'admin'])->name('dashboard.admin');
     Route::post('/user/add', [AdminController::class, 'addUser'])->name('addUser');
+    
+    Route::post('/dashboard/syndic', [AdminController::class, 'addUser'])->name('addUser');
+    
     Route::get('/etat', [EtatController::class, 'getDashboard'])->name('etat');
     Route::post('/immeuble/add', [ImmeubleController::class, 'create'])->name('immeuble.create');
     Route::put('/immeubles/{id}', [ImmeubleController::class, 'update'])->name('immeuble.update');
@@ -51,8 +54,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/etats/journalier', [EtatController::class, 'getEtatsJournaliers'])->name('etats.journalier');
     Route::post('/etats/mensuel', [EtatController::class, 'getEtatsMensuels'])->name('etats.mensuel');
 
-
     Route::get('/etats/journalier/form', [EtatController::class, 'showFormEtatsJournaliers'])->name('etats.journalier.form');
-    Route::post('/etats/journalier', [EtatController::class, 'postEtatsJournaliers'])->name('etats.journalier.post');
+    //Route::post('/etats/journalier', [EtatController::class, 'postEtatsJournaliers'])->name('etats.journalier.post');
 
+    Route::get('/etats/mensuel', [EtatController::class, 'showFormEtatsMensuels'])->name('etats.mensuel.form'); 
+    Route::post('/bbnn', [DashboardController::class, 'send'])->name('syndic.contact'); 
+    //Route::post('/etats/mensuel', [EtatController::class, 'postEtatsMensuels'])->name('etats.mensuel.post');
+    Route::get('/valider/{id}',[RecuController::class,'valider'])->name('valider');
+    Route::get('/financialData',[EtatController::class,'financialData'])->name('financial-data');
 });

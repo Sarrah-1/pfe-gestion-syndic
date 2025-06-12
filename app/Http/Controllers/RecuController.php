@@ -14,6 +14,9 @@ class RecuController extends Controller
     //
 
     public function edit($id){
+
+        session(['previous_url' => url()->previous()]);
+
         $recu=recu::find($id);
         $immeubles=Immeuble::all();
         // dd($recu->chargeCollect->username);
@@ -56,7 +59,12 @@ class RecuController extends Controller
     ]);
 
     // 5. Redirection avec un message de succès
-    return redirect()->route('recu.imprimer', $recu->id);
+
+    return redirect()->route('dashboard.collecteur')->with('success', 'Reçu mis à jour avec succès.');
+
+
+
+    //return redirect()->route('recu.imprimer', $recu->id);
 
     //return redirect()->route('recus.index')->with('success', 'Reçu mis à jour avec succès.');
 }
@@ -86,5 +94,15 @@ $numeroMois = Carbon::parse($cotisation->created_at)->format('m/y');
 
     $pdf = Pdf::loadView('dashboards.recu.receipt', $data);
     return $pdf->stream('recu.pdf'); // or ->download('recu.pdf')
+}
+public function valider($id){
+    $recu = Recu::findOrFail($id);
+    if ($recu->valider) {
+        $recu->valider= false;
+    }else{
+        $recu->valider= true;
+    }
+    $recu->save();
+    return redirect()->back();
 }
 }

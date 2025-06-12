@@ -17,4 +17,9 @@ class Versement extends Model
         return $this->belongsTo(User::class,'coproprietaire_id');
     }
 
+    public function recu(){
+        return $this->hasOne(Recu::class);
+    }
+        
+
 }

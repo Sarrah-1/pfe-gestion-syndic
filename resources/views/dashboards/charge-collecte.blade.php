@@ -403,11 +403,7 @@
                 <span class="menu-icon">📋</span>
                 <span>Édition des États</span>
             </li>
-            <li data-section="bordereaux">
-                <span class="menu-icon">🏦</span>
-                <span>Bordereaux</span>
-            </li>
-        </ul>
+            </ul>
     </div>
 
     <div class="main-content">
@@ -429,7 +425,6 @@
             <div class="dashboard-section active" id="dashboard-section">
                 <div class="welcome-message">
                     <h2>Bienvenue dans votre espace Chargé de la Collecte</h2>
-                    <p>Gérez les versements, éditez les reçus et générez les états financiers.</p>
                 </div>
 
                 <div class="data-section">
@@ -438,13 +433,13 @@
                     <div class="stats-grid">
                         <div class="stat-card">
                             <h3>Versements aujourd'hui</h3>
-                            <div class="value">12</div> </div>
+                            <div class="value">{{$today}}</div> </div>
                         <div class="stat-card">
                             <h3>Montant collecté</h3>
-                            <div class="value">2,850</div> </div>
+                            <div class="value">{{$montant}}</div> </div>
                         <div class="stat-card">
                             <h3>Reçus à éditer</h3>
-                            <div class="value">5</div> </div>
+                            <div class="value">{{$recuss}}</div> </div>
                         
                     </div>
                 </div>
@@ -470,8 +465,15 @@
                                 <td>Appart {{$versement->coproprietaire->appartement->num_appartement}}</td>
                                 <td> {{$versement->montant}} MAD</td>
                                 <td>
-                                    <button class="action-btn edit-btn">Modifier</button>
-                                    <button class="action-btn print-btn">Reçu</button>
+                                     @if($versement->recu->valider)
+                                    <a href="{{route('recu.imprimer',$versement->recu->id)}}" class="btn btn-sm btn-primary" target="_blank">
+                                        Imprimer
+                                    </a>
+                                    @else
+                                    <a href="{{ route('recus.edit', $versement->recu->id) }}" class="btn btn-sm btn-warning">
+                                         Modifier
+                                    </a>
+                                    @endif
                                 </td>
                             </tr>
                             @endforeach
@@ -482,7 +484,8 @@
 
             <div class="dashboard-section" id="data-section">
                 <div class="data-section">
-                    <h2 id="user-form-title">Ajouter un Copropriétaire</h2> <form id="user-form" action="{{route('addUser')}}" method="post">
+                    <h2 id="user-form-title">Ajouter un Copropriétaire</h2>
+                     <form id="user-form" action="{{route('addUser')}}" method="post">
                         @csrf
                         <div class="form-group">
                             <label for="user-name">Nom complet</label>
@@ -509,7 +512,7 @@
                         </div>
                         <div class="form-actions">
                             <button type="button" class="action-btn" id="cancel-user-btn">Annuler</button>
-                            <button type="submit" class="action-btn edit-btn">Enregistrer</button> </div>
+                            <button type="submit" class="action-btn z">Enregistrer</button> </div>
                     </form>
                 </div>
             </div>
@@ -584,7 +587,6 @@
                     <table class="table table-bordered">
                         <thead>
                             <tr>
-                                <th>N° Reçu</th>
                                 <th>Date</th>
                                 <th>Copropriétaire</th>
                                 <th>Immeuble/Appartement</th>
@@ -596,17 +598,20 @@
                         <tbody>
                             @foreach($recus as $recu)
                             <tr>
-                                <td>{{ $recu->numero }}</td>
                                 <td>{{ $recu->created_at->format('d/m/Y') }}</td>
-                                <td>{{ $recu->versement->coproprietaire->name }}</td> <td>{{ $recu->versement->coproprietaire->appartement->immeuble->name }} - Appt {{ $recu->versement->coproprietaire->appartement->num_appartement}}</td>
+                                <td>{{ $recu->versement->coproprietaire->username }}</td> 
+                                <td>{{ $recu->versement->coproprietaire->appartement->immeuble->name }} - Appt {{ $recu->versement->coproprietaire->appartement->num_appartement}}</td>
                                 <td>{{ number_format($recu->versement->montant, 2, ',', ' ') }} </td>
-                                <td>{{ ucfirst($recu->versement->mode_paiement) }}</td> <td>
+                                <td>{{ ucfirst($recu->mode_paiement) }}</td> <td>
+                                    @if($recu->valider)
                                     <a href="{{route('recu.imprimer',$recu->id)}}" class="btn btn-sm btn-primary" target="_blank">
                                         Imprimer
                                     </a>
+                                    @else
                                     <a href="{{ route('recus.edit', $recu->id) }}" class="btn btn-sm btn-warning">
                                          Modifier
                                     </a>
+                                    @endif
                                 </td>
                             </tr>
                             @endforeach
@@ -625,6 +630,7 @@
                                 <div class="form-group">
                                     <label for="date_journalier">Date</label>
                                     <input type="date" class="form-control" id="date_journalier" name="date" value="{{ date('Y-m-d') }}" required>
+                                    <input type="hidden" name="user_id" value="{{ auth()->user()->id }}">
                                 </div>
                                 <button type="submit" class="btn btn-primary">Générer l'état journalier</button>
                             </form>
@@ -648,67 +654,15 @@
                                     <label for="annee_mensuel">Année</label>
                                     <input type="number" class="form-control" id="annee_mensuel" name="annee" value="{{ date('Y') }}" required min="2000" max="{{ date('Y') + 5 }}">
                                 </div>
+                                    <input type="hidden" name="user_id" value="{{ auth()->user()->id }}">
                                 <button type="submit" class="btn btn-primary">Générer l'état mensuel</button>
                             </form>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <div class="dashboard-section" id="bordereaux-section">
-                <div class="data-section">
-                    <h2>Bordereaux de Versement</h2>
-                    <div class="mb-4" style="margin-bottom: 20px;">
-                        <a href="" class="btn btn-success">
-                            Créer un nouveau bordereau
-                        </a>
-                    </div>
-
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>N° Bordereau</th>
-                                <th>Date</th>
-                                <th>Montant Total</th>
-                                <th>Nombre de versements</th>
-                                <th>Statut</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($bordereaux as $bordereau)
-                            <tr>
-                                <td>{{ $bordereau->numero }}</td>
-                                <td>{{ $bordereau->date->format('d/m/Y') }}</td>
-                                <td>{{ number_format($bordereau->montant_total, 2, ',', ' ') }} €</td>
-                                <td>{{ $bordereau->versements->count() }}</td>
-                                <td>
-                                    @if($bordereau->valide)
-                                    <span class="badge badge-success" style="background-color: var(--success-color); color: white; padding: 3px 6px; border-radius: 3px;">Validé</span>
-                                    @else
-                                    <span class="badge badge-warning" style="background-color: #f39c12; color: white; padding: 3px 6px; border-radius: 3px;">En attente</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <a href="{{ route('bordereau.show', $bordereau->id) }}"
-                                        class="btn btn-sm btn-primary" target="_blank">
-                                        Voir/Imprimer
-                                    </a>
-                                    @if(!$bordereau->valide)
-                                    <a href="{{ route('bordereau.edit', $bordereau->id) }}"
-                                        class="btn btn-sm btn-warning">
-                                        Modifier
-                                    </a>
-                                    @endif
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         </div>
-    </div>
+    </div> 
 
     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
         @csrf
@@ -738,8 +692,7 @@
                         'data': 'Gestion Utilisateurs', // Updated Name
                         'versements': 'Saisie des Versements',
                         'recus': 'Gestion des Reçus',
-                        'etats': 'Édition des États',
-                        'bordereaux': 'Bordereaux'
+                        'etats': 'Édition des États'
                     };
                     document.getElementById('content-title').textContent = sectionNames[this.dataset.section] || 'Section';
                 });

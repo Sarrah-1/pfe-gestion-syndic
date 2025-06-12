@@ -89,9 +89,8 @@
                 </div>
             @endforeach
         @endif
-
         <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
-            <a href="{{ route('etats.journalier.form') }}" class="btn btn-outline-secondary">
+            <a href="{{ route('dashboard.collecteur') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left-circle-fill me-1"></i> Retour au formulaire
             </a>
         </div>
